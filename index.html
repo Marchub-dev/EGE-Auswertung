@@ -1,0 +1,575 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Golf-Wertung</title>
+<style>
+  :root{
+    --bg:#f3f5f1; --card:#ffffff; --ink:#1d2a22; --muted:#66736b; --line:#e1e6df;
+    --green:#1f6b45; --green-2:#2d8a5b; --green-soft:#e5f2ea; --gold:#b8860b;
+    --red:#b23b3b; --red-soft:#fbeaea; --radius:14px;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);font-size:16px;line-height:1.4}
+  header{background:var(--green);color:#fff;padding:14px 16px 0;position:sticky;top:0;z-index:5;box-shadow:0 2px 8px rgba(0,0,0,.12)}
+  .top{display:flex;align-items:center;gap:12px;justify-content:space-between;max-width:960px;margin:0 auto}
+  h1{font-size:19px;margin:0;font-weight:700;letter-spacing:.2px;white-space:nowrap}
+  select.season{width:auto}
+  h1 span{opacity:.75;font-weight:500}
+  select.season{background:rgba(255,255,255,.15);color:#fff;border:1px solid rgba(255,255,255,.35);border-radius:10px;padding:6px 10px;font-size:15px}
+  select.season option{color:#000}
+  nav{display:flex;gap:4px;overflow-x:auto;max-width:960px;margin:10px auto 0;scrollbar-width:none}
+  nav button{background:none;border:0;color:#d6eadd;padding:10px 12px;font-size:15px;font-weight:600;border-bottom:3px solid transparent;cursor:pointer;white-space:nowrap}
+  nav button.active{color:#fff;border-bottom-color:#fff}
+  main{max-width:960px;margin:0 auto;padding:16px}
+  .card{background:var(--card);border-radius:var(--radius);padding:16px;margin-bottom:14px;box-shadow:0 1px 3px rgba(0,0,0,.06)}
+  .card h2{font-size:17px;margin:0 0 12px}
+  .card h3{font-size:15px;margin:0 0 10px}
+  .muted{color:var(--muted);font-size:14px}
+  .banner{border-radius:10px;padding:10px 12px;margin-bottom:14px;font-size:14px}
+  .banner.warn{background:#fff6e0;color:#7a5a00}
+  .banner.err{background:var(--red-soft);color:var(--red)}
+  .banner.ok{background:var(--green-soft);color:var(--green)}
+  .scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+  table{border-collapse:collapse;width:100%;font-size:15px}
+  th,td{padding:8px 8px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
+  th{font-size:12px;text-transform:uppercase;letter-spacing:.4px;color:var(--muted);font-weight:600}
+  th:first-child,td:first-child,th.l,td.l{text-align:left}
+  td.total{font-weight:800;font-size:17px;color:var(--green)}
+  tr.lead td{background:var(--green-soft)}
+  .rank{display:inline-flex;width:26px;height:26px;border-radius:50%;align-items:center;justify-content:center;font-weight:700;font-size:14px;background:var(--line)}
+  .rank.r1{background:#f2d36b}.rank.r2{background:#d9dde0}.rank.r3{background:#e3b98d}
+  .pos{color:var(--green)} .neg{color:var(--red)}
+  .struck{color:#aab3ad;text-decoration:line-through}
+  .cell-sub{display:block;font-size:11px;color:var(--muted)}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:0;border-radius:10px;padding:11px 16px;font-size:15px;font-weight:600;cursor:pointer;background:var(--green);color:#fff}
+  .btn:disabled{opacity:.5;cursor:default}
+  .btn.ghost{background:var(--green-soft);color:var(--green)}
+  .btn.danger{background:var(--red-soft);color:var(--red)}
+  .btn.small{padding:7px 11px;font-size:13px}
+  .btn.block{width:100%}
+  .row{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end}
+  label.f{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--muted);font-weight:600;flex:1;min-width:120px}
+  input,select{font:inherit;padding:9px 10px;border:1px solid #cfd8d1;border-radius:9px;background:#fff;color:var(--ink);width:100%}
+  input:focus,select:focus{outline:2px solid var(--green-2);outline-offset:0;border-color:transparent}
+  .chips{display:flex;flex-wrap:wrap;gap:8px}
+  .chip{border:2px solid var(--line);background:#fff;border-radius:999px;padding:8px 16px;font-weight:600;cursor:pointer;font-size:15px;color:var(--ink)}
+  .chip.on{background:var(--green);border-color:var(--green);color:#fff}
+  .seg{display:inline-flex;background:var(--line);border-radius:10px;padding:3px}
+  .seg button{border:0;background:none;padding:8px 14px;border-radius:8px;font-weight:600;cursor:pointer;font-size:14px;color:var(--ink)}
+  .seg button.on{background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.12)}
+  .pcard{border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:10px}
+  .pcard .name{font-weight:700;margin-bottom:8px;font-size:16px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}
+  .counter{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--muted);font-weight:600}
+  .counter .ctl{display:flex;align-items:center;border:1px solid #cfd8d1;border-radius:9px;overflow:hidden;background:#fff}
+  .counter .ctl button{border:0;background:var(--bg);width:38px;height:38px;font-size:18px;cursor:pointer;color:var(--ink)}
+  .counter .ctl span{flex:1;text-align:center;font-weight:700;font-size:16px;color:var(--ink)}
+  .counter.bonus .ctl span{color:var(--green)} .counter.malus .ctl span{color:var(--red)}
+  .tag{display:inline-block;font-size:12px;font-weight:700;padding:2px 8px;border-radius:999px;background:var(--green-soft);color:var(--green)}
+  .tag.grey{background:var(--line);color:var(--muted)}
+  .dayhead{display:flex;justify-content:space-between;gap:10px;align-items:flex-start;flex-wrap:wrap}
+  .actions{display:flex;gap:8px}
+  .empty{text-align:center;padding:30px 10px;color:var(--muted)}
+  .legend{font-size:13px;color:var(--muted);margin-top:8px}
+  .rules td,.rules th{text-align:center}.rules td:first-child{text-align:left}
+  .spinner{width:22px;height:22px;border:3px solid var(--green-soft);border-top-color:var(--green);border-radius:50%;animation:sp 0.8s linear infinite;margin:20px auto}
+  @keyframes sp{to{transform:rotate(360deg)}}
+  .hidden{display:none!important}
+</style>
+</head>
+<body>
+<header>
+  <div class="top">
+    <h1>⛳ Golf-Wertung <span id="modeLabel"></span></h1>
+    <select class="season" id="season" aria-label="Saison"></select>
+  </div>
+  <nav id="nav">
+    <button data-view="standings" class="active">Gesamt</button>
+    <button data-view="days">Spieltage</button>
+    <button data-view="entry">+ Spieltag</button>
+    <button data-view="stats">Statistik</button>
+    <button data-view="settings">Regeln &amp; Einstellungen</button>
+  </nav>
+</header>
+<main id="app"><div class="spinner"></div></main>
+
+<script>
+/* ===================================================================
+   KONFIGURATION – hier könnt ihr Spieler und Regeln anpassen
+   =================================================================== */
+const CONFIG = {
+  // URL der Google-Apps-Script-Web-App (siehe Anleitung). Leer = Daten nur auf diesem Gerät.
+  SCRIPT_URL: 'https://script.google.com/macros/s/AKfycbw5mrWh7N4ymBJY_bX-d1LQWmHIWyU3U2DlDD9K_v1n9SI5_ehVj34uP01BWna8IdPG/exec',
+
+  // Feste Spieler (ein fünfter kann einfach ergänzt werden)
+  PLAYERS: ['Marc', 'Ramon', 'Ralf', 'Claus'],
+
+  // So viele beste Spieltage zählen für die Platzierungspunkte
+  BEST_N: 8,
+
+  // Platzierungspunkte je Anzahl Spieler (Index 0 = 1. Platz)
+  PLACE_POINTS: {
+    2: [6, 2],
+    3: [6, 2, 0],
+    4: [6, 4, 2, 0],
+    5: [6, 5, 3, 2, 0]
+  },
+
+  // Punkte pro gewonnener Sonderwertung je Anzahl Spieler (bei 2 Spielern keine)
+  SPECIAL_POINTS: { 2: 0, 3: 2, 4: 2, 5: 2 },
+  SPECIAL_COUNT: 2,
+
+  // false = Sonderwertungen gehören zu den Spieltagspunkten (können gestrichen werden)
+  // true  = Sonderwertungen zählen immer, wie Bonus/Malus
+  SPECIALS_ALWAYS_COUNT: false,
+
+  // Bonus und Malus – zählen immer, auch an gestrichenen Spieltagen
+  EXTRAS: [
+    { key: 'birdie',   label: 'Birdies',            short: 'Birdie',  pts: 2 },
+    { key: 'eagle',    label: 'Eagles',             short: 'Eagle',   pts: 6 },
+    { key: 'ass',      label: 'Albatros / Hole-in-One', short: 'Alb./HIO', pts: 20 },
+    { key: 'lady',     label: 'Ladies',             short: 'Lady',    pts: -2 },
+    { key: 'vierputt', label: 'Vierputts',          short: 'Vierputt',pts: -2 },
+    { key: 'strafe',   label: 'Andere Strafen',     short: 'Strafe',  pts: -2 }
+  ]
+};
+
+/* ===================================================================
+   Hilfsfunktionen
+   =================================================================== */
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num = v => { const n = parseFloat(String(v ?? '').replace(',', '.')); return isNaN(n) ? 0 : n; };
+const fmt = n => { const r = Math.round(n * 10) / 10; return (Number.isInteger(r) ? r : r.toFixed(1)).toString().replace('.', ','); };
+const signed = n => n > 0 ? '+' + fmt(n) : n < 0 ? '−' + fmt(-n) : '0';
+const fmtDate = iso => { if (!iso) return ''; const [y, m, d] = iso.split('-'); return `${d}.${m}.${y}`; };
+const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; };
+const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const ls = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : v; } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+};
+
+/* ===================================================================
+   Datenspeicher: Google Apps Script oder lokal
+   =================================================================== */
+const store = {
+  url() { return (ls.get('gw_url', '') || CONFIG.SCRIPT_URL || '').trim(); },
+  remote() { return !!this.url(); },
+  token() { return ls.get('gw_token', ''); },
+  async list() {
+    if (!this.remote()) return JSON.parse(ls.get('gw_days', '[]'));
+    const r = await fetch(this.url() + (this.url().includes('?') ? '&' : '?') + 't=' + Date.now());
+    const j = await r.json();
+    if (!j.ok) throw new Error(j.error || 'Fehler beim Laden');
+    return j.days;
+  },
+  async post(body) {
+    const r = await fetch(this.url(), { method: 'POST', body: JSON.stringify({ ...body, token: this.token() }) });
+    const j = await r.json();
+    if (!j.ok) throw new Error(j.error || 'Fehler beim Speichern');
+  },
+  async save(day) {
+    if (this.remote()) return this.post({ action: 'save', day });
+    const days = JSON.parse(ls.get('gw_days', '[]')).filter(d => d.id !== day.id);
+    days.push(day); ls.set('gw_days', JSON.stringify(days));
+  },
+  async remove(id) {
+    if (this.remote()) return this.post({ action: 'delete', id });
+    const days = JSON.parse(ls.get('gw_days', '[]')).filter(d => d.id !== id);
+    ls.set('gw_days', JSON.stringify(days));
+  }
+};
+
+/* ===================================================================
+   Wertungslogik
+   =================================================================== */
+function computeDay(day) {
+  const n = day.players.length;
+  const table = CONFIG.PLACE_POINTS[n] || [];
+  const rows = day.players.map(p => ({
+    ...p,
+    net: num(p.brutto) - (day.mode === 'netto' ? num(p.vorgabe) : 0)
+  }));
+  // Platzierung: weniger Schläge = besser; Gleichstand teilt sich die Punkte der belegten Plätze
+  const sorted = [...rows].sort((a, b) => a.net - b.net);
+  for (let i = 0; i < sorted.length;) {
+    let j = i;
+    while (j + 1 < sorted.length && sorted[j + 1].net === sorted[i].net) j++;
+    const slice = table.slice(i, j + 1);
+    const avg = slice.reduce((s, x) => s + x, 0) / (slice.length || 1);
+    for (let k = i; k <= j; k++) { sorted[k].place = i + 1; sorted[k].placePts = avg; sorted[k].tied = j > i; }
+    i = j + 1;
+  }
+  const sp = n >= 3 ? (CONFIG.SPECIAL_POINTS[n] || 0) : 0;
+  rows.forEach(r => {
+    r.specialsWon = n >= 3 ? (day.specials || []).filter(s => s.winner === r.name).length : 0;
+    r.specialPts = r.specialsWon * sp;
+    r.bonus = 0; r.malus = 0;
+    CONFIG.EXTRAS.forEach(x => {
+      const v = num(r[x.key]) * x.pts;
+      if (x.pts > 0) r.bonus += v; else r.malus += v;
+    });
+    r.dayPts = r.placePts + (CONFIG.SPECIALS_ALWAYS_COUNT ? 0 : r.specialPts);
+    r.alwaysPts = r.bonus + r.malus + (CONFIG.SPECIALS_ALWAYS_COUNT ? r.specialPts : 0);
+    r.total = r.dayPts + r.alwaysPts;
+  });
+  return rows;
+}
+
+function allPlayers() {
+  const set = [...CONFIG.PLAYERS];
+  state.days.forEach(d => d.players.forEach(p => { if (!set.includes(p.name)) set.push(p.name); }));
+  return set;
+}
+function seasonDays(season) {
+  return state.days.filter(d => String(d.date).slice(0, 4) === String(season))
+    .sort((a, b) => (a.date + (a.createdAt || '')).localeCompare(b.date + (b.createdAt || '')));
+}
+function seasons() {
+  const s = new Set(state.days.map(d => String(d.date).slice(0, 4)));
+  s.add(String(new Date().getFullYear()));
+  return [...s].sort().reverse();
+}
+
+function standings(season) {
+  const days = seasonDays(season);
+  const res = {};
+  const init = name => res[name] || (res[name] = { name, games: 0, list: [], bonus: 0, malus: 0, always: 0, wins: 0, specials: 0, counted: new Set(), stats: {}, brutto: [] });
+  allPlayers().forEach(init);
+  days.forEach(d => computeDay(d).forEach(r => {
+    const s = init(r.name);
+    s.games++;
+    s.list.push({ id: d.id, pts: r.dayPts });
+    s.bonus += r.bonus; s.malus += r.malus;
+    s.always += r.alwaysPts;
+    if (r.place === 1) s.wins++;
+    s.specials += r.specialsWon;
+    CONFIG.EXTRAS.forEach(x => s.stats[x.key] = (s.stats[x.key] || 0) + num(r[x.key]));
+    if (num(r.brutto) > 0) s.brutto.push(num(r.brutto));
+  }));
+  Object.values(res).forEach(s => {
+    const best = [...s.list].sort((a, b) => b.pts - a.pts).slice(0, CONFIG.BEST_N);
+    best.forEach(b => s.counted.add(b.id));
+    s.dayPts = best.reduce((t, b) => t + b.pts, 0);
+    s.struck = s.list.length - best.length;
+    s.total = s.dayPts + s.always;
+  });
+  return Object.values(res).sort((a, b) => b.total - a.total || b.wins - a.wins || a.name.localeCompare(b.name));
+}
+
+/* ===================================================================
+   Zustand & Navigation
+   =================================================================== */
+const state = { days: [], view: 'standings', season: String(new Date().getFullYear()), loading: true, error: '', form: null };
+
+function setView(v) {
+  state.view = v;
+  document.querySelectorAll('#nav button').forEach(b => b.classList.toggle('active', b.dataset.view === v));
+  if (v === 'entry' && !state.form) state.form = blankForm();
+  render();
+  window.scrollTo(0, 0);
+}
+document.querySelectorAll('#nav button').forEach(b => b.onclick = () => setView(b.dataset.view));
+$('#season').onchange = e => { state.season = e.target.value; render(); };
+
+async function load() {
+  state.loading = true; state.error = ''; render();
+  try { state.days = await store.list(); }
+  catch (e) { state.error = 'Daten konnten nicht geladen werden: ' + e.message; }
+  state.loading = false;
+  render();
+}
+
+function render() {
+  $('#modeLabel').textContent = store.remote() ? '' : '(lokal)';
+  const ss = seasons();
+  if (!ss.includes(state.season)) ss.push(state.season);
+  $('#season').innerHTML = ss.sort().reverse().map(s => `<option ${s === state.season ? 'selected' : ''}>${s}</option>`).join('');
+  const app = $('#app');
+  let html = '';
+  if (state.error) html += `<div class="banner err">${esc(state.error)}</div>`;
+  if (!store.remote() && state.view !== 'settings') html += `<div class="banner warn">Lokaler Modus: Die Daten liegen nur auf diesem Gerät. Für eine gemeinsame Wertung unter „Regeln &amp; Einstellungen“ die Google-Speicher-URL eintragen.</div>`;
+  if (state.loading) { app.innerHTML = html + '<div class="spinner"></div>'; return; }
+  html += ({ standings: viewStandings, days: viewDays, entry: viewEntry, stats: viewStats, settings: viewSettings })[state.view]();
+  app.innerHTML = html;
+  if (state.view === 'entry') bindEntry();
+  if (state.view === 'settings') bindSettings();
+  if (state.view === 'days') bindDays();
+}
+
+/* ===================================================================
+   Ansicht: Gesamtwertung
+   =================================================================== */
+function viewStandings() {
+  const st = standings(state.season).filter(s => s.games > 0 || CONFIG.PLAYERS.includes(s.name));
+  const days = seasonDays(state.season);
+  if (!days.length) return `<div class="card empty">Für ${esc(state.season)} gibt es noch keine Spieltage.<br><br><button class="btn" onclick="setView('entry')">Ersten Spieltag eintragen</button></div>`;
+  let h = `<div class="card"><h2>Gesamtwertung ${esc(state.season)}</h2><div class="scroll"><table>
+    <thead><tr><th>#</th><th class="l">Spieler</th><th>Gesamt</th><th>Spiele</th><th>Siege</th><th>Spieltags&shy;punkte<br>(beste ${CONFIG.BEST_N})</th><th>Bonus</th><th>Malus</th>${CONFIG.SPECIALS_ALWAYS_COUNT ? '<th>Sonder&shy;wertung</th>' : ''}</tr></thead><tbody>`;
+  st.forEach((s, i) => {
+    const rank = i > 0 && st[i - 1].total === s.total ? '' : i + 1;
+    h += `<tr class="${i === 0 && s.games ? 'lead' : ''}"><td>${rank ? `<span class="rank r${rank}">${rank}</span>` : ''}</td>
+      <td class="l"><b>${esc(s.name)}</b></td><td class="total">${fmt(s.total)}</td><td>${s.games}</td><td>${s.wins}</td>
+      <td>${fmt(s.dayPts)}${s.struck ? `<span class="cell-sub">${s.struck} gestrichen</span>` : ''}</td>
+      <td class="pos">${s.bonus ? signed(s.bonus) : '–'}</td><td class="neg">${s.malus ? signed(s.malus) : '–'}</td>
+      ${CONFIG.SPECIALS_ALWAYS_COUNT ? `<td>${fmt(s.always - s.bonus - s.malus)}</td>` : ''}</tr>`;
+  });
+  h += `</tbody></table></div><p class="legend">Spieltagspunkte: Platzierung${CONFIG.SPECIALS_ALWAYS_COUNT ? '' : ' + Sonderwertungen'}, es zählen die besten ${CONFIG.BEST_N} Spieltage. Bonus und Malus zählen immer.</p></div>`;
+
+  // Matrix: Punkte je Spieltag
+  const players = st.filter(s => s.games > 0);
+  const per = {}; days.forEach(d => computeDay(d).forEach(r => per[d.id + '|' + r.name] = r));
+  h += `<div class="card"><h2>Punkte je Spieltag</h2><div class="scroll"><table><thead><tr><th class="l">Spieltag</th>${players.map(p => `<th>${esc(p.name)}</th>`).join('')}</tr></thead><tbody>`;
+  days.forEach((d, i) => {
+    h += `<tr><td class="l"><b>${i + 1}.</b> ${fmtDate(d.date)}<span class="cell-sub">${d.players.length}er · ${d.mode === 'netto' ? 'Netto' : 'Brutto'}</span></td>`;
+    players.forEach(p => {
+      const r = per[d.id + '|' + p.name];
+      if (!r) { h += `<td class="muted">–</td>`; return; }
+      const counted = p.counted.has(d.id);
+      const ex = r.alwaysPts;
+      h += `<td><span class="${counted ? '' : 'struck'}">${fmt(r.dayPts)}</span>${ex ? `<span class="cell-sub ${ex > 0 ? 'pos' : 'neg'}">${signed(ex)}</span>` : ''}</td>`;
+    });
+    h += `</tr>`;
+  });
+  h += `</tbody></table></div><p class="legend">Große Zahl = Spieltagspunkte (<span class="struck">durchgestrichen</span> = Streichergebnis). Kleine Zahl = Bonus/Malus, zählt immer.</p></div>`;
+  return h;
+}
+
+/* ===================================================================
+   Ansicht: Spieltage
+   =================================================================== */
+function viewDays() {
+  const days = seasonDays(state.season);
+  if (!days.length) return `<div class="card empty">Noch keine Spieltage in ${esc(state.season)}.</div>`;
+  return days.map((d, i) => ({ d, i })).reverse().map(({ d, i }) => {
+    const rows = computeDay(d).sort((a, b) => a.place - b.place || a.name.localeCompare(b.name));
+    const sp = (d.specials || []).filter(s => d.players.length >= 3 && (s.winner || s.name));
+    return `<div class="card">
+      <div class="dayhead"><div><h3 style="margin:0">${i + 1}. Spieltag · ${fmtDate(d.date)}</h3>
+        <div class="muted">${d.course ? esc(d.course) + ' · ' : ''}${d.players.length} Spieler · ${d.mode === 'netto' ? 'Netto' : 'Brutto'}-Zählspiel</div></div>
+        <div class="actions"><button class="btn small ghost" data-edit="${esc(d.id)}">Bearbeiten</button><button class="btn small danger" data-del="${esc(d.id)}">Löschen</button></div></div>
+      <div class="scroll" style="margin-top:10px"><table><thead><tr><th>Pl.</th><th class="l">Spieler</th><th>Summe</th><th>Brutto</th>${d.mode === 'netto' ? '<th>Vorg.</th><th>Netto</th>' : ''}<th>Platz&shy;pkt.</th>${d.players.length >= 3 ? '<th>Sonder</th>' : ''}<th>Bonus</th><th>Malus</th></tr></thead><tbody>
+      ${rows.map(r => `<tr><td><span class="rank r${r.place}">${r.place}</span></td><td class="l"><b>${esc(r.name)}</b>${extrasText(r)}</td><td class="total">${fmt(r.total)}</td>
+        <td>${esc(r.brutto)}</td>${d.mode === 'netto' ? `<td>${fmt(num(r.vorgabe))}</td><td>${fmt(r.net)}</td>` : ''}
+        <td>${fmt(r.placePts)}${r.tied ? '<span class="cell-sub">geteilt</span>' : ''}</td>${d.players.length >= 3 ? `<td>${r.specialPts ? fmt(r.specialPts) : '–'}</td>` : ''}
+        <td class="pos">${r.bonus ? signed(r.bonus) : '–'}</td><td class="neg">${r.malus ? signed(r.malus) : '–'}</td></tr>`).join('')}
+      </tbody></table></div>
+      ${sp.length ? `<p class="legend">${sp.map(s => `<b>${esc(s.name || 'Sonderwertung')}:</b> ${esc(s.winner || 'keiner')}`).join(' · ')}</p>` : ''}
+    </div>`;
+  }).join('');
+}
+function extrasText(r) {
+  const parts = CONFIG.EXTRAS.filter(x => num(r[x.key])).map(x => `${num(r[x.key])}× ${x.short}`);
+  return parts.length ? `<span class="cell-sub">${esc(parts.join(', '))}</span>` : '';
+}
+function bindDays() {
+  document.querySelectorAll('[data-edit]').forEach(b => b.onclick = () => {
+    const d = state.days.find(x => x.id === b.dataset.edit);
+    state.form = JSON.parse(JSON.stringify(d)); state.form._edit = true;
+    setView('entry');
+  });
+  document.querySelectorAll('[data-del]').forEach(b => b.onclick = async () => {
+    const d = state.days.find(x => x.id === b.dataset.del);
+    if (!confirm(`Spieltag vom ${fmtDate(d.date)} wirklich löschen?`)) return;
+    b.disabled = true;
+    try { await store.remove(d.id); await load(); }
+    catch (e) { state.error = 'Löschen fehlgeschlagen: ' + e.message; render(); }
+  });
+}
+
+/* ===================================================================
+   Ansicht: Spieltag eintragen
+   =================================================================== */
+function blankForm() {
+  return { id: newId(), date: today(), course: '', mode: 'brutto', players: [],
+    specials: Array.from({ length: CONFIG.SPECIAL_COUNT }, (_, i) => ({ name: i === 0 ? 'Nearest to the Pin' : 'Longest Drive', winner: '' })) };
+}
+function blankPlayer(name) {
+  const p = { name, brutto: '', vorgabe: '' };
+  CONFIG.EXTRAS.forEach(x => p[x.key] = 0);
+  return p;
+}
+
+function viewEntry() {
+  const f = state.form;
+  const sel = f.players.map(p => p.name);
+  const n = sel.length;
+  const names = allPlayers();
+  let h = `<div class="card"><h2>${f._edit ? 'Spieltag bearbeiten' : 'Neuer Spieltag'}</h2>
+    <div class="row">
+      <label class="f">Datum<input type="date" id="f_date" value="${esc(f.date)}"></label>
+      <label class="f">Platz (optional)<input id="f_course" value="${esc(f.course)}" placeholder="z. B. GC Musterhausen"></label>
+    </div>
+    <div style="margin-top:14px"><div class="muted" style="font-weight:600;margin-bottom:6px">Spielform</div>
+      <div class="seg"><button data-mode="brutto" class="${f.mode === 'brutto' ? 'on' : ''}">Brutto</button><button data-mode="netto" class="${f.mode === 'netto' ? 'on' : ''}">Netto (mit Spielvorgabe)</button></div></div>
+  </div>
+  <div class="card"><h2>Wer hat heute gespielt?</h2>
+    <div class="chips">${names.map(nm => `<button class="chip ${sel.includes(nm) ? 'on' : ''}" data-player="${esc(nm)}">${esc(nm)}</button>`).join('')}</div>
+    <p class="muted" style="margin:10px 0 0">${n < 2 ? 'Mindestens 2 Spieler auswählen.' : n > 5 ? 'Maximal 5 Spieler.' :
+      `${n} Spieler → Platzierung: ${CONFIG.PLACE_POINTS[n].join(' / ')} Punkte${n >= 3 ? ` · Sonderwertungen je ${CONFIG.SPECIAL_POINTS[n]} Punkte` : ' · keine Sonderwertungen'}`}</p>
+  </div>`;
+
+  if (n >= 2 && n <= 5) {
+    h += `<div class="card"><h2>Ergebnisse</h2>`;
+    f.players.forEach((p, i) => {
+      h += `<div class="pcard"><div class="name">${esc(p.name)}</div>
+        <div class="row" style="margin-bottom:10px">
+          <label class="f">Brutto-Schläge gesamt<input type="number" inputmode="numeric" min="0" data-i="${i}" data-k="brutto" value="${esc(p.brutto)}"></label>
+          ${f.mode === 'netto' ? `<label class="f">Spielvorgabe<input type="number" inputmode="decimal" data-i="${i}" data-k="vorgabe" value="${esc(p.vorgabe)}" placeholder="0"></label>` : ''}
+        </div>
+        <div class="grid">${CONFIG.EXTRAS.map(x => `<div class="counter ${x.pts > 0 ? 'bonus' : 'malus'}">${esc(x.label)} (${signed(x.pts)})
+          <div class="ctl"><button data-i="${i}" data-k="${x.key}" data-d="-1">−</button><span id="c_${i}_${x.key}">${num(p[x.key])}</span><button data-i="${i}" data-k="${x.key}" data-d="1">+</button></div></div>`).join('')}</div>
+      </div>`;
+    });
+    h += `</div>`;
+    if (n >= 3) {
+      h += `<div class="card"><h2>Sonderwertungen</h2>${f.specials.map((s, i) => `<div class="row" style="margin-bottom:10px">
+        <label class="f">Sonderwertung ${i + 1}<input data-sp="${i}" data-spk="name" value="${esc(s.name)}"></label>
+        <label class="f">Gewinner<select data-sp="${i}" data-spk="winner"><option value="">– keiner –</option>${sel.map(nm => `<option ${s.winner === nm ? 'selected' : ''}>${esc(nm)}</option>`).join('')}</select></label></div>`).join('')}</div>`;
+    }
+    h += `<div class="card"><h2>Vorschau</h2><div id="preview"></div>
+      <div class="row" style="margin-top:14px"><button class="btn block" id="f_save">${f._edit ? 'Änderungen speichern' : 'Spieltag speichern'}</button>
+      ${f._edit ? '<button class="btn ghost block" id="f_cancel">Abbrechen</button>' : ''}</div><div id="f_msg"></div></div>`;
+  }
+  return h;
+}
+
+function previewHtml() {
+  const f = state.form;
+  if (f.players.some(p => String(p.brutto).trim() === '')) return `<p class="muted">Bitte für alle Spieler die Brutto-Schläge eintragen.</p>`;
+  const rows = computeDay(f).sort((a, b) => a.place - b.place);
+  return `<div class="scroll"><table><thead><tr><th>Pl.</th><th class="l">Spieler</th><th>Summe</th><th>${f.mode === 'netto' ? 'Netto' : 'Brutto'}</th><th>Platz</th>${f.players.length >= 3 ? '<th>Sonder</th>' : ''}<th>Bonus/Malus</th></tr></thead><tbody>
+    ${rows.map(r => `<tr><td><span class="rank r${r.place}">${r.place}</span></td><td class="l"><b>${esc(r.name)}</b></td><td class="total">${fmt(r.total)}</td><td>${fmt(r.net)}</td><td>${fmt(r.placePts)}</td>${f.players.length >= 3 ? `<td>${fmt(r.specialPts)}</td>` : ''}<td class="${r.bonus + r.malus >= 0 ? 'pos' : 'neg'}">${signed(r.bonus + r.malus)}</td></tr>`).join('')}
+    </tbody></table></div>`;
+}
+
+function bindEntry() {
+  const f = state.form;
+  const upd = () => { const pv = $('#preview'); if (pv) pv.innerHTML = previewHtml(); };
+  $('#f_date').oninput = e => f.date = e.target.value;
+  $('#f_course').oninput = e => f.course = e.target.value;
+  document.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => { f.mode = b.dataset.mode; render(); });
+  document.querySelectorAll('[data-player]').forEach(b => b.onclick = () => {
+    const nm = b.dataset.player;
+    if (f.players.some(p => p.name === nm)) {
+      f.players = f.players.filter(p => p.name !== nm);
+      f.specials.forEach(s => { if (s.winner === nm) s.winner = ''; });
+    } else if (f.players.length < 5) {
+      f.players.push(blankPlayer(nm));
+      const order = allPlayers();
+      f.players.sort((a, b) => order.indexOf(a.name) - order.indexOf(b.name));
+    }
+    render();
+  });
+  document.querySelectorAll('input[data-i]').forEach(inp => inp.oninput = () => { f.players[+inp.dataset.i][inp.dataset.k] = inp.value; upd(); });
+  document.querySelectorAll('button[data-d]').forEach(b => b.onclick = () => {
+    const p = f.players[+b.dataset.i], k = b.dataset.k;
+    p[k] = Math.max(0, num(p[k]) + +b.dataset.d);
+    $(`#c_${b.dataset.i}_${k}`).textContent = p[k]; upd();
+  });
+  document.querySelectorAll('[data-sp]').forEach(el => el.oninput = el.onchange = () => { f.specials[+el.dataset.sp][el.dataset.spk] = el.value; upd(); });
+  const cancel = $('#f_cancel'); if (cancel) cancel.onclick = () => { state.form = null; setView('days'); };
+  const save = $('#f_save');
+  if (save) save.onclick = async () => {
+    const msg = $('#f_msg');
+    if (!f.date) { msg.innerHTML = `<div class="banner err" style="margin-top:10px">Bitte ein Datum wählen.</div>`; return; }
+    if (f.players.some(p => String(p.brutto).trim() === '' || num(p.brutto) <= 0)) { msg.innerHTML = `<div class="banner err" style="margin-top:10px">Bitte für alle Spieler gültige Brutto-Schläge eintragen.</div>`; return; }
+    const day = JSON.parse(JSON.stringify(f));
+    delete day._edit;
+    if (day.players.length < 3) day.specials = [];
+    day.createdAt = day.createdAt || new Date().toISOString();
+    save.disabled = true; save.textContent = 'Speichere …';
+    try {
+      await store.save(day);
+      state.form = null;
+      state.season = day.date.slice(0, 4);
+      await load();
+      setView('days');
+    } catch (e) {
+      save.disabled = false; save.textContent = 'Erneut versuchen';
+      msg.innerHTML = `<div class="banner err" style="margin-top:10px">Speichern fehlgeschlagen: ${esc(e.message)}</div>`;
+    }
+  };
+  upd();
+}
+
+/* ===================================================================
+   Ansicht: Statistik
+   =================================================================== */
+function viewStats() {
+  const st = standings(state.season).filter(s => s.games > 0);
+  if (!st.length) return `<div class="card empty">Noch keine Daten für ${esc(state.season)}.</div>`;
+  const avg = a => a.length ? fmt(a.reduce((s, x) => s + x, 0) / a.length) : '–';
+  const rows = [
+    ['Spiele', s => s.games],
+    ['Siege', s => s.wins],
+    ['Sonderwertungen gewonnen', s => s.specials],
+    ['Ø Brutto-Schläge', s => avg(s.brutto)],
+    ['Bestes Brutto', s => s.brutto.length ? Math.min(...s.brutto) : '–'],
+    ...CONFIG.EXTRAS.map(x => [x.label, s => s.stats[x.key] || 0, x.pts > 0 ? 'pos' : 'neg']),
+    ['Bonuspunkte', s => signed(s.bonus), 'pos'],
+    ['Maluspunkte', s => signed(s.malus), 'neg'],
+    ['Ø Punkte pro Spiel (alles)', s => fmt((s.list.reduce((t, x) => t + x.pts, 0) + s.always) / s.games)]
+  ];
+  return `<div class="card"><h2>Statistik ${esc(state.season)}</h2><div class="scroll"><table><thead><tr><th class="l"></th>${st.map(s => `<th>${esc(s.name)}</th>`).join('')}</tr></thead><tbody>
+    ${rows.map(([l, f, c]) => `<tr><td class="l">${esc(l)}</td>${st.map(s => `<td class="${c || ''}">${f(s)}</td>`).join('')}</tr>`).join('')}
+  </tbody></table></div></div>`;
+}
+
+/* ===================================================================
+   Ansicht: Regeln & Einstellungen
+   =================================================================== */
+function viewSettings() {
+  const sizes = Object.keys(CONFIG.PLACE_POINTS).map(Number);
+  return `<div class="card"><h2>Regeln</h2><div class="scroll"><table class="rules"><thead><tr><th>Spieler</th>${[1,2,3,4,5].map(i => `<th>${i}.</th>`).join('')}<th>Sonderwertung</th></tr></thead><tbody>
+    ${sizes.map(n => `<tr><td><b>${n}er</b></td>${[0,1,2,3,4].map(i => `<td>${CONFIG.PLACE_POINTS[n][i] ?? '–'}</td>`).join('')}<td>${CONFIG.SPECIAL_POINTS[n] ? 'je ' + CONFIG.SPECIAL_POINTS[n] : 'keine'}</td></tr>`).join('')}
+    </tbody></table></div>
+    <div class="scroll" style="margin-top:12px"><table><tbody>${CONFIG.EXTRAS.map(x => `<tr><td class="l">${esc(x.label)}</td><td class="${x.pts > 0 ? 'pos' : 'neg'}"><b>${signed(x.pts)}</b></td></tr>`).join('')}</tbody></table></div>
+    <ul class="muted" style="padding-left:18px;margin:12px 0 0">
+      <li>Weniger Schläge = besserer Platz. Bei Netto wird die Spielvorgabe vom Brutto abgezogen.</li>
+      <li>Gleichstand: Die Spieler teilen sich die Punkte der belegten Plätze (z. B. zwei Erste im 4er: je (6+4)/2 = 5).</li>
+      <li>Es zählen die besten ${CONFIG.BEST_N} Spieltage${CONFIG.SPECIALS_ALWAYS_COUNT ? '' : ' (Platzierung + Sonderwertungen)'}.</li>
+      <li>Bonus und Malus zählen immer, auch an gestrichenen Spieltagen.</li>
+    </ul></div>
+
+  <div class="card"><h2>Gemeinsamer Speicher</h2>
+    <p class="muted" style="margin-top:0">${store.remote() ? 'Verbunden mit Google-Speicher.' : 'Aktuell lokaler Modus.'} Die URL ist normalerweise fest in der Datei hinterlegt; hier kann sie für dieses Gerät überschrieben werden.</p>
+    <label class="f">Web-App-URL (Google Apps Script)<input id="s_url" value="${esc(ls.get('gw_url', ''))}" placeholder="${esc(CONFIG.SCRIPT_URL || 'https://script.google.com/macros/s/…/exec')}"></label>
+    <label class="f" style="margin-top:10px">Passwort zum Eintragen (falls eingerichtet)<input id="s_token" type="password" value="${esc(store.token())}"></label>
+    <div class="row" style="margin-top:12px"><button class="btn" id="s_save">Speichern &amp; neu laden</button></div>
+  </div>
+
+  <div class="card"><h2>Sicherung</h2>
+    <p class="muted" style="margin-top:0">Alle Spieltage als Datei sichern oder eine Sicherung einspielen.</p>
+    <div class="row"><button class="btn ghost" id="s_export">Export (JSON)</button>
+    <label class="btn ghost">Import (JSON)<input type="file" id="s_import" accept=".json,application/json" class="hidden"></label></div>
+    <div id="s_msg"></div>
+  </div>`;
+}
+function bindSettings() {
+  $('#s_save').onclick = () => { ls.set('gw_url', $('#s_url').value.trim()); ls.set('gw_token', $('#s_token').value); load(); };
+  $('#s_export').onclick = () => {
+    const blob = new Blob([JSON.stringify(state.days, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `golf-wertung-${today()}.json`; a.click();
+  };
+  $('#s_import').onchange = async e => {
+    const file = e.target.files[0]; if (!file) return;
+    const msg = $('#s_msg');
+    try {
+      const days = JSON.parse(await file.text());
+      if (!Array.isArray(days)) throw new Error('Ungültige Datei');
+      msg.innerHTML = `<div class="banner warn" style="margin-top:10px">Importiere ${days.length} Spieltage …</div>`;
+      for (const d of days) await store.save(d);
+      msg.innerHTML = `<div class="banner ok" style="margin-top:10px">${days.length} Spieltage importiert.</div>`;
+      await load(); state.view = 'settings'; render();
+    } catch (err) { msg.innerHTML = `<div class="banner err" style="margin-top:10px">Import fehlgeschlagen: ${esc(err.message)}</div>`; }
+  };
+}
+
+load();
+</script>
+</body>
+</html>
